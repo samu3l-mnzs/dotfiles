@@ -1,28 +1,25 @@
--- This is an Hyprland Lua config file.
--- Refer to the wiki for more information.
--- https://wiki.hypr.land/Configuring/Start/
+-- Hyprland Lua config (Arch Linux / ThinkPad T480)
+-- Wiki: https://wiki.hypr.land/Configuring/Start/
+--
+-- Dica: quando o arquivo crescer, divida em módulos (autostart, binds, rules...)
+-- e carregue com: require("autostart")
 
--- Please note not all available settings / options are set here.
--- For a full list, see the wiki
-
--- You can (and should!!) split this configuration into multiple files
--- Create your files separately and then require them like this:
--- require("myColors")
+local home = os.getenv("HOME")
 
 
 ------------------
 ---- MONITORS ----
 ------------------
 
--- Monitor nativo do ThinkPad
+-- Monitor nativo do ThinkPad (confira o nome com: hyprctl monitors)
 hl.monitor({
-    output   = "",
+    output   = "eDP-1",
     mode     = "preferred",
-    position = "auto",
+    position = "0x0",
     scale    = "auto",
 })
 
--- Configuração fallback para monitores externos
+-- Fallback para qualquer monitor externo
 hl.monitor({
     output   = "",
     mode     = "preferred",
@@ -35,7 +32,6 @@ hl.monitor({
 ---- MY PROGRAMS ----
 ---------------------
 
--- Set programs that you use
 local terminal    = "kitty"
 local fileManager = "thunar"
 local menu        = "wofi --show drun --allow-images"
@@ -45,56 +41,50 @@ local menu        = "wofi --show drun --allow-images"
 ---- AUTOSTART ----
 -------------------
 
--- See https://wiki.hypr.land/Configuring/Basics/Autostart/
+-- https://wiki.hypr.land/Configuring/Basics/Autostart/
+-- Obs.: exec_cmd já roda em segundo plano, não precisa de "&".
 
-hl.on("hyprland.start", function () 
-  -- Autenticador Polkit do GNOME (Caminho padrão do Fedora)
-  hl.exec_cmd("/usr/libexec/polkit-gnome-authentication-agent-1 &")
-  
-  -- Waybar e applet de rede
-  hl.exec_cmd("waybar &")
-  hl.exec_cmd("nm-applet --indicator &")
+hl.on("hyprland.start", function()
+    -- Agente Polkit (caminho do Arch; no Fedora seria /usr/libexec/...)
+    hl.exec_cmd("/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1")
 
-  -- ADAPTAÇÃO TEMA ESCURO & ÍCONES: Aplicar esquema escuro no GTK ao iniciar
-  hl.exec_cmd("gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'")
+    -- Barra, rede e notificações
+    hl.exec_cmd("waybar")
+    hl.exec_cmd("nm-applet --indicator")
+    hl.exec_cmd("mako")
+
+    -- Tema escuro no GTK
+    hl.exec_cmd("gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'")
     hl.exec_cmd("gsettings set org.gnome.desktop.interface gtk-theme 'Adwaita-dark'")
     hl.exec_cmd("gsettings set org.gnome.desktop.interface icon-theme 'Papirus-Dark'")
 
-    -- Inicialização do awww
-    hl.exec_cmd("awww-daemon &") -- ou o comando correspondente do awww
-    hl.exec_cmd("sleep 1 && awww img /home/samuel/Imagens/raios.png")
+    -- Wallpaper: sobe o daemon e espera ele ficar pronto (em vez de "sleep 1")
+    hl.exec_cmd("awww-daemon")
+    hl.exec_cmd("sh -c 'until awww query >/dev/null 2>&1; do sleep 0.2; done; awww img \"" .. home .. "/Imagens/raios.png\"'")
+
+    -- Opcional (instale: sudo pacman -S hypridle hyprlock)
+    -- hl.exec_cmd("hypridle")
 end)
 
--------------------------------
----- ENVIRONMENT VARIABLES ----
--------------------------------
-
--- See https://wiki.hypr.land/Configuring/Advanced-and-Cool/Environment-variables/
 
 -------------------------------
 ---- ENVIRONMENT VARIABLES ----
 -------------------------------
+
+-- https://wiki.hypr.land/Configuring/Advanced-and-Cool/Environment-variables/
 
 hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_SIZE", "24")
 
--- Integração KDE no Hyprland
+-- Integração Qt/KDE (precisa de: plasma-integration breeze)
 hl.env("QT_QPA_PLATFORMTHEME", "kde")
-
--- Estilo Breeze
---hl.env("QT_STYLE_OVERRIDE", "Breeze")
-
--- Tema escuro
-hl.env("QT_QUICK_CONTROLS_STYLE", "Imagine")
-hl.env("QT_QUICK_CONTROLS_MATERIAL_THEME", "Dark")
 
 -----------------------
 ----- PERMISSIONS -----
 -----------------------
 
--- See https://wiki.hypr.land/Configuring/Advanced-and-Cool/Permissions/
--- Please note permission changes here require a Hyprland restart and are not applied on-the-fly
--- for security reasons
+-- https://wiki.hypr.land/Configuring/Advanced-and-Cool/Permissions/
+-- Mudanças aqui exigem reiniciar o Hyprland.
 
 -- hl.config({
 --   ecosystem = {
@@ -111,11 +101,11 @@ hl.env("QT_QUICK_CONTROLS_MATERIAL_THEME", "Dark")
 ---- LOOK AND FEEL ----
 -----------------------
 
--- Refer to https://wiki.hypr.land/Configuring/Basics/Variables/
+-- https://wiki.hypr.land/Configuring/Basics/Variables/
 hl.config({
     general = {
         gaps_in  = 5,
-        gaps_out = 20,
+        gaps_out = 10,
 
         border_size = 2,
 
@@ -124,10 +114,9 @@ hl.config({
             inactive_border = "rgba(595959aa)",
         },
 
-        -- Set to true to enable resizing windows by clicking and dragging on borders and gaps
         resize_on_border = false,
 
-        -- Please see https://wiki.hypr.land/Configuring/Advanced-and-Cool/Tearing/ before you turn this on
+        -- https://wiki.hypr.land/Configuring/Advanced-and-Cool/Tearing/
         allow_tearing = false,
 
         layout = "dwindle",
@@ -137,7 +126,6 @@ hl.config({
         rounding       = 10,
         rounding_power = 2,
 
-        -- Change transparency of focused and unfocused windows
         active_opacity   = 1.0,
         inactive_opacity = 1.0,
 
@@ -161,14 +149,14 @@ hl.config({
     },
 })
 
--- Default curves and animations, see https://wiki.hypr.land/Configuring/Advanced-and-Cool/Animations/
+-- Curvas e animações padrão
+-- https://wiki.hypr.land/Configuring/Advanced-and-Cool/Animations/
 hl.curve("easeOutQuint",   { type = "bezier", points = { {0.23, 1},    {0.32, 1}    } })
 hl.curve("easeInOutCubic", { type = "bezier", points = { {0.65, 0.05}, {0.36, 1}    } })
 hl.curve("linear",         { type = "bezier", points = { {0, 0},       {1, 1}       } })
 hl.curve("almostLinear",   { type = "bezier", points = { {0.5, 0.5},   {0.75, 1}    } })
 hl.curve("quick",          { type = "bezier", points = { {0.15, 0},    {0.1, 1}     } })
 
--- Default springs
 hl.curve("easy",           { type = "spring", mass = 1, stiffness = 238.1191, dampening = 24.21279333 })
 
 hl.animation({ leaf = "global",        enabled = true,  speed = 10,   bezier = "default" })
@@ -189,9 +177,7 @@ hl.animation({ leaf = "workspacesIn",  enabled = true,  speed = 1.21, bezier = "
 hl.animation({ leaf = "workspacesOut", enabled = true,  speed = 1.94, bezier = "almostLinear", style = "fade" })
 hl.animation({ leaf = "zoomFactor",    enabled = true,  speed = 7,    bezier = "quick" })
 
--- Ref https://wiki.hypr.land/Configuring/Basics/Workspace-Rules/
--- "Smart gaps" / "No gaps when only"
--- uncomment all if you wish to use that.
+-- "Smart gaps" (sem gaps/borda quando há só uma janela): descomente tudo se quiser
 -- hl.workspace_rule({ workspace = "w[tv1]", gaps_out = 0, gaps_in = 0 })
 -- hl.workspace_rule({ workspace = "f[1]",   gaps_out = 0, gaps_in = 0 })
 -- hl.window_rule({
@@ -207,26 +193,24 @@ hl.animation({ leaf = "zoomFactor",    enabled = true,  speed = 7,    bezier = "
 --     rounding    = 0,
 -- })
 
--- See https://wiki.hypr.land/Configuring/Layouts/Dwindle-Layout/ for more
 hl.config({
     dwindle = {
-        preserve_split = true, -- You probably want this
+        preserve_split = true,
     },
 })
 
--- See https://wiki.hypr.land/Configuring/Layouts/Master-Layout/ for more
 hl.config({
     master = {
         new_status = "master",
     },
 })
 
--- See https://wiki.hypr.land/Configuring/Layouts/Scrolling-Layout/ for more
 hl.config({
     scrolling = {
         fullscreen_on_one_column = true,
     },
 })
+
 
 ----------------
 ----  MISC  ----
@@ -234,8 +218,8 @@ hl.config({
 
 hl.config({
     misc = {
-        force_default_wallpaper = -1,    -- Set to 0 or 1 to disable the anime mascot wallpapers
-        disable_hyprland_logo   = false, -- If true disables the random hyprland logo / anime girl background.
+        force_default_wallpaper = 0,    -- sem wallpapers do mascote (o awww cuida disso)
+        disable_hyprland_logo   = true,
     },
 })
 
@@ -254,26 +238,19 @@ hl.config({
 
         follow_mouse = 1,
 
-        sensitivity = 0, -- -1.0 - 1.0, 0 means no modification.
+        sensitivity = 0, -- -1.0 a 1.0, 0 = sem modificação
 
         touchpad = {
-            natural_scroll = true,  -- Ativado para conforto no notebook
-            tap_to_click   = true,  -- Recomendado para o trackpad do T480
+            natural_scroll = true,
+            tap_to_click   = true,
         },
     },
 })
 
 hl.gesture({
-    fingers = 3,
+    fingers   = 3,
     direction = "horizontal",
-    action = "workspace"
-})
-
--- Example per-device config
--- See https://wiki.hypr.land/Configuring/Advanced-and-Cool/Devices/ for more
-hl.device({
-    name        = "epic-mouse-v1",
-    sensitivity = -0.5,
+    action    = "workspace",
 })
 
 
@@ -281,83 +258,89 @@ hl.device({
 ---- KEYBINDINGS ----
 ---------------------
 
-local mainMod = "SUPER" -- Sets "Windows" key as main modifier
+-- https://wiki.hypr.land/Configuring/Basics/Binds/
 
--- Example binds, see https://wiki.hypr.land/Configuring/Basics/Binds/ for more
+local mainMod = "SUPER"
+
 hl.bind(mainMod .. " + Q", hl.dsp.exec_cmd(terminal))
-local closeWindowBind = hl.bind(mainMod .. " + C", hl.dsp.window.close())
--- closeWindowBind:set_enabled(false)
+hl.bind(mainMod .. " + C", hl.dsp.window.close())
 hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'"))
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager))
 hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mainMod .. " + R", hl.dsp.exec_cmd(menu))
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
-hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit"))    -- dwindle only
+hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit")) -- só no dwindle
 
--- Move focus with mainMod + arrow keys
+-- Bloquear a tela (instale: sudo pacman -S hyprlock)
+hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("hyprlock"))
+
+-- Foco com as setas
 hl.bind(mainMod .. " + left",  hl.dsp.focus({ direction = "left" }))
 hl.bind(mainMod .. " + right", hl.dsp.focus({ direction = "right" }))
 hl.bind(mainMod .. " + up",    hl.dsp.focus({ direction = "up" }))
 hl.bind(mainMod .. " + down",  hl.dsp.focus({ direction = "down" }))
 
--- Switch workspaces with mainMod + [0-9]
--- Move active window to a workspace with mainMod + SHIFT + [0-9]
+-- Workspaces: SUPER + [0-9] troca, SUPER + SHIFT + [0-9] move a janela
 for i = 1, 10 do
-    local key = i % 10 -- 10 maps to key 0
-    hl.bind(mainMod .. " + " .. key,             hl.dsp.focus({ workspace = i}))
-    hl.bind(mainMod .. " + SHIFT + " .. key,     hl.dsp.window.move({ workspace = i }))
+    local key = i % 10 -- 10 vira a tecla 0
+    hl.bind(mainMod .. " + " .. key,         hl.dsp.focus({ workspace = i }))
+    hl.bind(mainMod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = i }))
 end
 
--- Example special workspace (scratchpad)
+-- Scratchpad
 hl.bind(mainMod .. " + S",         hl.dsp.workspace.toggle_special("magic"))
 hl.bind(mainMod .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:magic" }))
 
--- Scroll through existing workspaces with mainMod + scroll
+-- Rolar entre workspaces com SUPER + scroll
 hl.bind(mainMod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))
 hl.bind(mainMod .. " + mouse_up",   hl.dsp.focus({ workspace = "e-1" }))
 
--- Move/resize windows with mainMod + LMB/RMB and dragging
+-- Mover/redimensionar janelas com SUPER + botão esquerdo/direito
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
 hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
--- Laptop multimedia keys for volume and LCD brightness
+-- Volume e brilho
 hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"), { locked = true, repeating = true })
 hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),      { locked = true, repeating = true })
-hl.bind("XF86AudioMute",        hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),     { locked = true, repeating = true })
-hl.bind("XF86AudioMicMute",     hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"),   { locked = true, repeating = true })
+hl.bind("XF86AudioMute",        hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),     { locked = true })
+hl.bind("XF86AudioMicMute",     hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"),   { locked = true })
 hl.bind("XF86MonBrightnessUp",  hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%+"),                  { locked = true, repeating = true })
 hl.bind("XF86MonBrightnessDown",hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%-"),                  { locked = true, repeating = true })
 
--- Requires playerctl
+-- Mídia (precisa do playerctl)
 hl.bind("XF86AudioNext",  hl.dsp.exec_cmd("playerctl next"),       { locked = true })
 hl.bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
 hl.bind("XF86AudioPlay",  hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
 hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd("playerctl previous"),   { locked = true })
 
---Print
+-- Screenshots (precisa de: grim slurp wl-clipboard)
+-- Print: região -> salva em ~/Imagens/Screenshots e copia para a área de transferência
 hl.bind("Print", hl.dsp.exec_cmd(
-    'mkdir -p ~/Imagens/Screenshots && grim -g "$(slurp)" ~/Imagens/Screenshots/$(date +%F_%H-%M-%S).png'
+    'mkdir -p ~/Imagens/Screenshots && grim -g "$(slurp)" - | tee ~/Imagens/Screenshots/$(date +%F_%H-%M-%S).png | wl-copy'
 ))
+-- SHIFT + Print: tela inteira
+hl.bind("SHIFT + Print", hl.dsp.exec_cmd(
+    'mkdir -p ~/Imagens/Screenshots && grim - | tee ~/Imagens/Screenshots/$(date +%F_%H-%M-%S).png | wl-copy'
+))
+
+
 --------------------------------
 ---- WINDOWS AND WORKSPACES ----
 --------------------------------
 
--- See https://wiki.hypr.land/Configuring/Basics/Window-Rules/
--- and https://wiki.hypr.land/Configuring/Basics/Workspace-Rules/
+-- https://wiki.hypr.land/Configuring/Basics/Window-Rules/
+-- https://wiki.hypr.land/Configuring/Basics/Workspace-Rules/
 
--- Example window rules that are useful
-
-local suppressMaximizeRule = hl.window_rule({
-    -- Ignore maximize requests from all apps. You'll probably like this.
+-- Ignora pedidos de maximizar vindos dos apps
+hl.window_rule({
     name  = "suppress-maximize-events",
     match = { class = ".*" },
 
     suppress_event = "maximize",
 })
--- suppressMaximizeRule:set_enabled(false)
 
+-- Corrige problemas de arrastar com XWayland
 hl.window_rule({
-    -- Fix some dragging issues with XWayland
     name  = "fix-xwayland-drags",
     match = {
         class      = "^$",
@@ -371,15 +354,14 @@ hl.window_rule({
     no_focus = true,
 })
 
--- Layer rules also return a handle.
--- local overlayLayerRule = hl.layer_rule({
---     name  = "no-anim-overlay",
---     match = { namespace = "^my-overlay$" },
---     no_anim = true,
--- })
--- overlayLayerRule:set_enabled(false)
+-- Utilitários que fazem mais sentido flutuando
+hl.window_rule({
+    name  = "float-utilities",
+    match = { class = "^(pavucontrol|nm-connection-editor|blueman-manager)$" },
 
--- Hyprland-run windowrule
+    float = true,
+})
+
 hl.window_rule({
     name  = "move-hyprland-run",
     match = { class = "hyprland-run" },
